@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#16a34a" />
+  <title>eJob — Солонгос дахь ажлын зар</title>
+  <link rel="manifest" href="./manifest.json" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #16a34a;
+      --danger: #dc2626;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 80px; }
+    header {
+      background: #0f172a; color: #fff; padding: 14px 16px;
+      display: flex; justify-content: space-between; align-items: center;
+      position: sticky; top: 0; z-index: 10;
+    }
+    header h1 { margin: 0; font-size: 20px; letter-spacing: 0.5px; }
+    .container { max-width: 680px; margin: 0 auto; padding: 16px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; overflow-x: auto; }
+    .tab {
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      padding: 8px 14px; border-radius: 999px; cursor: pointer; font-weight: 600; white-space: nowrap;
+    }
+    .tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 14px; margin-bottom: 12px;
+    }
+    .badge {
+      display: inline-block; padding: 3px 8px; border-radius: 999px;
+      font-size: 12px; font-weight: 700;
+    }
+    .badge.open { background: #dcfce7; color: #166534; }
+    .badge.filled { background: #fee2e2; color: #991b1b; }
+    .btn {
+      border: none; border-radius: 10px; padding: 10px 14px;
+      font-weight: 700; cursor: pointer; font-size: 14px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-dark { background: #0f172a; color: #fff; }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    input, select, textarea {
+      width: 100%; padding: 10px; margin: 6px 0 12px;
+      border: 1px solid var(--border); border-radius: 10px; font-size: 14px;
+    }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .hidden { display: none; }
+    .price-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+    .ref-box {
+      background: #f0fdf4; border: 1px dashed var(--primary);
+      padding: 12px; border-radius: 10px; margin-top: 12px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>eJob.kr</h1>
+    <button id="authBtn" class="btn btn-primary" onclick="openAuth()">Нэвтрэх</button>
+  </header>
+
+  <div class="container">
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('jobs', this)">Ажлын зар</button>
+      <button class="tab" onclick="switchTab('market', this)">Хуучин эд зүйлс</button>
+      <button class="tab" onclick="switchTab('post', this)">+ Зар нэмэх</button>
+      <button class="tab" onclick="switchTab('pricing', this)">Эрх сунгах</button>
+    </div>
+
+    <div id="tab-jobs">
+      <div id="jobsList"><p class="muted">Ачааллаж байна...</p></div>
+    </div>
+
+    <div id="tab-market" class="hidden">
+      <div id="marketList"><p class="muted">Ачааллаж байна...</p></div>
+    </div>
+
+    <div id="tab-post" class="hidden">
+      <div class="card">
+        <h3>Шинэ ажлын зар оруулах</h3>
+        <input id="jTitle" placeholder="Ажлын нэр (ж: Барилгын туслах)" />
+        <select id="jCategory">
+          <option value="Барилга">Барилга</option>
+          <option value="Үйлдвэр">Үйлдвэр</option>
+          <option value="Ресторан">Ресторан</option>
+          <option value="Хүргэлт">Хүргэлт</option>
+          <option value="Бусад">Бусад</option>
+        </select>
+        <input id="jCity" placeholder="Хот / Дүүрэг (ж: Ансан, Сөүл)" />
+        <input id="jSalary" placeholder="Цалин (ж: 150,000₩ / өдөр)" />
+        <input id="jPhone" placeholder="Холбогдох утас (010-...)" />
+        <textarea id="jDesc" rows="3" placeholder="Дэлгэрэнгүй тайлбар"></textarea>
+        <button class="btn btn-primary" style="width:100%" onclick="createJob()">Зар нийтлэх</button>
+      </div>
+    </div>
+
+    <div id="tab-pricing" class="hidden">
+      <div class="card">
+        <h3>Гишүүнчлэлийн багцууд (Хаан банк)</h3>
+        <p class="muted">Төлбөр төлөөд EJ-XXXX кодоо гүйлгээний утга дээр бичнэ үү.</p>
+        <div class="price-grid">
+          <div class="card">
+            <h4>1 сар</h4>
+            <p><strong>6,900₮</strong></p>
+            <button class="btn btn-primary" onclick="requestPayment('1m', 6900)">Сонгох</button>
+          </div>
+          <div class="card">
+            <h4>3 сар</h4>
+            <p><strong>18,000₮</strong></p>
+            <button class="btn btn-primary" onclick="requestPayment('3m', 18000)">Сонгох</button>
+          </div>
+          <div class="card">
+            <h4>9 сар VIP</h4>
+            <p><strong>46,000₮</strong></p>
+            <button class="btn btn-primary" onclick="requestPayment('9m_vip', 46000)">Сонгох</button>
+          </div>
+        </div>
+        <div id="paymentBox" class="ref-box hidden"></div>
+      </div>
+    </div>
+
+    <div id="authModal" class="card hidden">
+      <h3>Нэвтрэх / Бүртгүүлэх</h3>
+      <input id="authEmail" type="email" placeholder="Имэйл хаяг" />
+      <input id="authPass" type="password" placeholder="Нууц үг (6+ тэмдэгт)" />
+      <div class="row">
+        <button class="btn btn-primary" onclick="signIn()">Нэвтрэх</button>
+        <button class="btn btn-dark" onclick="signUp()">Бүртгүүлэх</button>
+        <button class="btn btn-outline" onclick="closeAuth()">Хаах</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://gijxywlcaaxylulnrxey.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_ctDajjzzxYXylebyVtAV0A_4EPqcWBn';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    let currentUser = null;
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./service-worker.js');
+    }
+
+    async function init() {
+      const { data: { user } } = await sb.auth.getUser();
+      currentUser = user;
+      updateAuthBtn();
+      loadJobs();
+      loadMarket();
+    }
+
+    function updateAuthBtn() {
+      const btn = document.getElementById('authBtn');
+      if (currentUser) {
+        btn.textContent = 'Гарах';
+        btn.onclick = async () => { await sb.auth.signOut(); location.reload(); };
+      } else {
+        btn.textContent = 'Нэвтрэх';
+        btn.onclick = openAuth;
+      }
+    }
+
+    function openAuth() { document.getElementById('authModal').classList.remove('hidden'); }
+    function closeAuth() { document.getElementById('authModal').classList.add('hidden'); }
+
+    async function signIn() {
+      const email = document.getElementById('authEmail').value.trim();
+      const password = document.getElementById('authPass').value;
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) return alert('Алдаа: ' + error.message);
+      location.reload();
+    }
+
+    async function signUp() {
+      const email = document.getElementById('authEmail').value.trim();
+      const password = document.getElementById('authPass').value;
+      const { error } = await sb.auth.signUp({ email, password });
+      if (error) return alert('Алдаа: ' + error.message);
+      alert('Амжилттай бүртгүүллээ! Имэйлээ шалгаад нэвтэрнэ үү.');
+      closeAuth();
+    }
+
+    function switchTab(name, el) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      el.classList.add('active');
+      ['jobs', 'market', 'post', 'pricing'].forEach(id => {
+        document.getElementById('tab-' + id).classList.toggle('hidden', id !== name);
+      });
+    }
+
+    async function loadJobs() {
+      const box = document.getElementById('jobsList');
+      const { data, error } = await sb.from('jobs').select('*').order('created_at', { ascending: false });
+      if (error) { box.innerHTML = `<p class="muted">Алдаа: ${error.message}</p>`; return; }
+      if (!data || data.length === 0) {
+        box.innerHTML = `<div class="card"><p class="muted">Одоогоор зар байхгүй байна. "+ Зар нэмэх" хэсгээс эхний зарыг оруулна уу.</p></div>`;
+        return;
+      }
+      box.innerHTML = data.map(j => `
+        <div class="card">
+          <div class="row">
+            <strong>${j.title}</strong>
+            <span class="badge ${j.status === 'open' ? 'open' : 'filled'}">
+              ${j.status === 'open' ? 'НЭЭЛТТЭЙ' : 'ДҮҮРСЭН'}
+            </span>
+          </div>
+          <p class="muted">${j.category} • ${j.city} • ${j.salary || 'Тохиролцоно'}</p>
+          <p>${j.description || ''}</p>
+          <a href="tel:${j.contact_phone}" class="btn btn-primary" style="display:inline-block;text-decoration:none;">Залгах: ${j.contact_phone}</a>
+        </div>
+      `).join('');
+    }
+
+    async function loadMarket() {
+      const box = document.getElementById('marketList');
+      const { data, error } = await sb.from('marketplace_items').select('*').order('created_at', { ascending: false });
+      if (error) { box.innerHTML = `<p class="muted">Алдаа: ${error.message}</p>`; return; }
+      if (!data || data.length === 0) {
+        box.innerHTML = `<div class="card"><p class="muted">Одоогоор хуучин эд зүйлсийн зар алга байна.</p></div>`;
+        return;
+      }
+      box.innerHTML = data.map(m => `
+        <div class="card">
+          <div class="row">
+            <strong>${m.title}</strong>
+            <strong>${Number(m.price_krw).toLocaleString()}₩</strong>
+          </div>
+          <p class="muted">${m.city}</p>
+          <p>${m.description || ''}</p>
+          <a href="tel:${m.contact_phone}" class="btn btn-dark" style="display:inline-block;text-decoration:none;">Залгах: ${m.contact_phone}</a>
+        </div>
+      `).join('');
+    }
+
+    async function createJob() {
+      const payload = {
+        user_id: currentUser ? currentUser.id : null,
+        title: document.getElementById('jTitle').value.trim(),
+        category: document.getElementById('jCategory').value,
+        city: document.getElementById('jCity').value.trim(),
+        salary: document.getElementById('jSalary').value.trim(),
+        contact_phone: document.getElementById('jPhone').value.trim(),
+        description: document.getElementById('jDesc').value.trim(),
+        status: 'open'
+      };
+      if (!payload.title || !payload.city || !payload.contact_phone) {
+        return alert('Ажлын нэр, хот, утасны дугаар заавал бөглөнө үү.');
+      }
+      const { error } = await sb.from('jobs').insert(payload);
+      if (error) return alert('Алдаа: ' + error.message);
+      alert('Ажлын зар амжилттай нэмэгдлээ!');
+      location.reload();
+    }
+
+    async function requestPayment(plan, amount) {
+      const code = 'EJ-' + Math.floor(1000 + Math.random() * 9000);
+      const box = document.getElementById('paymentBox');
+      box.classList.remove('hidden');
+      box.innerHTML = `
+        <strong>Гүйлгээний код: ${code}</strong><br/>
+        <span>Төлөх дүн: <b>${amount.toLocaleString()}₮</b></span><br/>
+        <span class="muted">Хаан банкны дансанд шилжүүлэхдээ гүйлгээний утга дээр <b>${code}</b> гэж бичнэ үү.</span>
+      `;
+      if (currentUser) {
+        await sb.from('payment_requests').insert({
+          user_id: currentUser.id,
+          plan,
+          amount_mnt: amount,
+          ref_code: code,
+          status: 'pending'
+        });
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>

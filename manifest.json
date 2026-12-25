@@ -1,0 +1,10 @@
+{
+  "name": "eJob - Солонгос дахь ажлын зар",
+  "short_name": "eJob",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#16a34a",
+  "description": "Солонгос дахь монголчуудын ажлын зар болон хуучин эд зүйлсийн платформ",
+  "icons": []
+}
