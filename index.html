@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0d9488" />
+  <link rel="manifest" href="./manifest.json" />
   <title>ejob — Солонгос Ажил & Зар</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -390,6 +392,7 @@
   <script>
     const SUPABASE_URL = 'https://gijxywlcaaxylulnrxey.supabase.co';
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imdpanh5d2xjYWF4eWx1bG5yeGV5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgxNjc3MDUsImV4cCI6MjExMzc0MzcwNX0.008ImElX1vG29-dDfX27zmSPljFvDPX855q75beWYFs';
+    const APP_URL = 'https://ejob-eta.vercel.app';
     const supabaseClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
     const KHAN_BANK = {
@@ -463,6 +466,7 @@
 
     function openPaymentModal(planId = '1m') {
       selectPlan(planId);
+      document.getElementById('payment-status-note').textContent = '';
       openModal('payment-modal');
     }
 
@@ -704,7 +708,11 @@
       const email = document.getElementById('auth-email-input').value.trim();
       const password = document.getElementById('auth-password-input').value;
       if (!supabaseClient) return showToast('Supabase тохиргоо шалгана уу', 'error');
-      const { error } = await supabaseClient.auth.signUp({ email, password });
+      const { error } = await supabaseClient.auth.signUp({
+        email,
+        password,
+        options: { emailRedirectTo: APP_URL },
+      });
       if (error) return showToast(error.message, 'error');
       showToast('Бүртгэл үүслээ. Имэйлээ шалгана уу');
     }
@@ -744,22 +752,37 @@
         note.textContent = 'Supabase холболт идэвхгүй байна.';
         return;
       }
-      const payload = {
+
+      const basePayload = {
         user_id: currentUser ? currentUser.id : null,
         email: currentUser ? currentUser.email : null,
         plan: selectedPlanInModal,
-        amount: plan.amount,
         ref_code: paymentRefCode,
         status: 'pending',
       };
-      const { error } = await supabaseClient.from('payment_requests').insert([payload]);
-      if (error) {
-        note.textContent = 'Алдаа: ' + error.message;
-        showToast('Хүсэлт илгээхэд алдаа гарлаа', 'error');
-        return;
+
+      const attempts = [
+        { ...basePayload, amount: plan.amount },
+        { ...basePayload, price: plan.amount },
+        { ...basePayload, amount_mnt: plan.amount },
+        basePayload,
+      ];
+
+      let lastError = null;
+      for (const payload of attempts) {
+        const { error } = await supabaseClient.from('payment_requests').insert([payload]);
+        if (!error) {
+          note.textContent = `Хүсэлт бүртгэгдлээ (${paymentRefCode}, pending).`;
+          showToast('Төлбөрийн хүсэлт илгээгдлээ');
+          return;
+        }
+        lastError = error;
+        const missingCol = /column '([^']+)'/.test(error.message || '');
+        if (!missingCol) break;
       }
-      note.textContent = `Хүсэлт бүртгэгдлээ (${paymentRefCode}, pending).`;
-      showToast('Төлбөрийн хүсэлт илгээгдлээ');
+
+      note.textContent = 'Алдаа: ' + (lastError?.message || 'Тодорхойгүй алдаа');
+      showToast('Хүсэлт илгээхэд алдаа гарлаа', 'error');
     }
 
     function initSelects() {
@@ -783,6 +806,13 @@
         const { data } = await supabaseClient.auth.getSession();
         currentUser = data?.session?.user || null;
         renderAuthArea();
+        supabaseClient.auth.onAuthStateChange((_event, session) => {
+          currentUser = session?.user || null;
+          renderAuthArea();
+        });
+      }
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./service-worker.js').catch(() => {});
       }
     });
   </script>
