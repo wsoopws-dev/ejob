@@ -3,818 +3,645 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0d9488" />
-  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#0f766e" />
   <title>ejob — Солонгос Ажил & Зар</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="manifest" href="./manifest.json" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-          },
-        },
-      },
-    };
-  </script>
   <style>
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(8px); }
-      to { opacity: 1; transform: translateY(0); }
+    :root {
+      --bg: #f6f8fa; --surface: #ffffff; --ink: #0f172a; --muted: #64748b;
+      --line: #e2e8f0; --brand: #0f766e; --brand-dark: #115e59;
+      --danger: #dc2626; --radius: 16px; --shadow: 0 8px 24px rgba(15,23,42,0.06);
     }
-    .animate-fade-in { animation: fadeIn 0.25s ease-out forwards; }
-    @keyframes vipGlow {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.45); }
-      50% { box-shadow: 0 0 14px 2px rgba(245, 158, 11, 0.55); }
-    }
-    .vip-glow { animation: vipGlow 2.4s infinite; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Inter, system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.5; }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+
+    .topbar { position: sticky; top: 0; z-index: 40; background: rgba(255,255,255,0.94); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+    .topbar-inner { max-width: 1200px; margin: 0 auto; padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+    .logo-wrap { display: flex; align-items: center; gap: 10px; }
+    .logo-badge { width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(135deg, #0f766e, #14b8a6); color: #fff; display: grid; place-items: center; font-weight: 800; }
+    .nav-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pill { border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 7px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+    .pill.active { background: var(--brand); color: #fff; border-color: var(--brand); }
+    .user-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .btn { border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 8px 13px; border-radius: 11px; font-size: 13px; font-weight: 600; }
+    .btn-primary { background: var(--brand); color: #fff; border-color: var(--brand); }
+    .btn-warn { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+    .btn-danger { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
+    .btn-ok { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
+
+    .container { max-width: 1200px; margin: 0 auto; padding: 20px 16px 56px; }
+    .hero { background: linear-gradient(135deg, #ecfdf5 0%, #eff6ff 55%, #fefce8 100%); border: 1px solid var(--line); border-radius: 22px; padding: 24px; display: grid; grid-template-columns: 1.5fr 1fr; gap: 18px; box-shadow: var(--shadow); margin-bottom: 22px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .stat-card { background: rgba(255,255,255,0.9); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+    .stat-num { font-size: 24px; font-weight: 800; color: var(--brand-dark); }
+    .stat-label { font-size: 12px; color: var(--muted); }
+
+    h2 { margin: 22px 0 12px; font-size: 19px; }
+    .cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 12px; }
+    .cat-card { border: 1px solid rgba(15,23,42,0.06); border-radius: var(--radius); padding: 14px; text-align: left; transition: transform 0.14s ease, box-shadow 0.14s ease; display: flex; flex-direction: column; justify-content: space-between; min-height: 98px; }
+    .cat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+    .cat-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .cat-count { background: rgba(255,255,255,0.85); padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .cat-name { font-size: 14px; font-weight: 700; margin-top: 8px; }
+
+    .section-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); margin-bottom: 18px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 14px; }
+    .listing-card { border: 1px solid var(--line); border-radius: 14px; padding: 14px; background: #fff; display: flex; flex-direction: column; gap: 8px; }
+    .listing-img, .listing-video { width: 100%; height: 175px; object-fit: cover; border-radius: 10px; background: #0f172a; }
+    .meta { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 8px; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #e0f2fe; color: #0369a1; }
+    .emoji-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+    .emoji-btn { border: 1px solid var(--line); background: #f8fafc; border-radius: 999px; padding: 3px 9px; font-size: 12px; }
+    .comments { border-top: 1px dashed var(--line); padding-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+    .comment-item { font-size: 12px; background: #f8fafc; padding: 6px 9px; border-radius: 8px; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 12px; font-weight: 600; color: var(--muted); }
+    .field input, .field select, .field textarea { border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; background: #fff; }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.58); display: none; align-items: center; justify-content: center; z-index: 80; padding: 16px; }
+    .modal-backdrop.open { display: flex; }
+    .modal { width: 100%; max-width: 560px; background: #fff; border-radius: 20px; padding: 22px; box-shadow: 0 24px 60px rgba(0,0,0,0.25); max-height: 90vh; overflow-y: auto; }
+    .avatar-picker { display: flex; gap: 8px; flex-wrap: wrap; }
+    .avatar-opt { width: 44px; height: 44px; border-radius: 12px; border: 2px solid var(--line); background: #f8fafc; font-size: 22px; display: grid; place-items: center; }
+    .avatar-opt.selected { border-color: var(--brand); background: #ecfdf5; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border-bottom: 1px solid var(--line); padding: 8px; text-align: left; }
+    .footer { border-top: 1px solid var(--line); background: #fff; padding: 18px 16px; text-align: center; font-size: 13px; color: var(--muted); }
+    @media (max-width: 820px) { .hero { grid-template-columns: 1fr; } }
   </style>
 </head>
-<body class="bg-gradient-to-br from-sky-50 via-amber-50/40 to-emerald-50/60 text-slate-800 antialiased min-h-screen flex flex-col">
-
-  <!-- Toast Notification Container -->
-  <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
-
-  <!-- Top Info Strip -->
-  <div class="bg-gradient-to-r from-sky-600 via-teal-600 to-emerald-600 text-white text-xs">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-1.5 flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
-      <div class="flex items-center gap-2 whitespace-nowrap">
-        <span class="px-2 py-0.5 rounded-full bg-white/20 font-bold">Ханш (демо)</span>
-        <span class="font-semibold">1,000₩ ≈ 2,450₮</span>
-        <span class="hidden sm:inline text-white/80">• 100,000₩ ≈ 245,000₮</span>
-      </div>
-      <div class="whitespace-nowrap flex items-center gap-2">
-        <button onclick="openPaymentModal('9m_vip')" class="hover:underline font-bold text-amber-200 flex items-center gap-1">
-          <span>VIP 9 сар:</span>
-          <span class="hidden sm:inline">Шинэ ажлын зар SMS-ээр шууд авна</span>
-          <span class="sm:hidden">SMS мэдэгдэл</span>
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Header -->
-  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-sky-100 shadow-sm">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex items-center justify-between h-16 gap-2 sm:gap-3">
-        <button onclick="switchTab('categories')" class="flex items-center gap-2 text-left shrink-0 focus:outline-none">
-          <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-gradient-to-br from-sky-400 via-teal-400 to-emerald-400 flex items-center justify-center text-white shadow-md shadow-teal-400/30">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-            </svg>
-          </div>
-          <div class="leading-tight">
-            <span class="block text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">e<span class="text-teal-500">job</span></span>
-            <span class="hidden sm:block text-[11px] font-medium text-slate-500">Солонгос Ажил & Зар</span>
-          </div>
-        </button>
-
-        <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-          <span id="vip-header-badge" class="hidden items-center gap-1 px-2.5 py-1 rounded-full bg-gradient-to-r from-amber-400 to-yellow-400 text-amber-950 text-[11px] font-extrabold vip-glow">
-            VIP
-          </span>
-
-          <button onclick="openNotificationsModal()" class="relative w-9 h-9 rounded-2xl bg-sky-50 hover:bg-sky-100 border border-sky-100 flex items-center justify-center text-sky-700 transition-all" title="Мэдэгдэл">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-            </svg>
-            <span id="notif-dot" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-extrabold flex items-center justify-center">0</span>
-          </button>
-
-          <button onclick="openPaymentModal()" id="status-badge" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer"></button>
-
-          <div id="auth-area">
-            <button onclick="openAuthModal()" class="px-3 sm:px-4 py-2 rounded-2xl bg-gradient-to-r from-sky-500 to-teal-500 hover:from-sky-600 hover:to-teal-600 text-white text-xs sm:text-sm font-bold shadow-sm flex items-center gap-1.5">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-              </svg>
-              <span class="hidden sm:inline">Нэвтрэх</span>
-            </button>
-          </div>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="logo-wrap">
+        <div class="logo-badge">ej</div>
+        <div>
+          <div style="font-weight:800;line-height:1.1">ejob</div>
+          <div style="font-size:11px;color:var(--muted)" id="sbStatus">Supabase: холбож байна...</div>
         </div>
       </div>
-
-      <nav class="flex items-center gap-1.5 pb-3 overflow-x-auto no-scrollbar">
-        <button onclick="switchTab('categories')" id="nav-categories" class="nav-tab whitespace-nowrap px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all">Ажлын ангилал</button>
-        <button onclick="switchTab('jobs')" id="nav-jobs" class="nav-tab whitespace-nowrap px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all">Ажлын зар</button>
-        <button onclick="switchTab('saved')" id="nav-saved" class="nav-tab whitespace-nowrap px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5">
-          <span>Хадгалсан</span>
-          <span id="saved-count-badge" class="px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-600 text-[10px] font-bold">0</span>
-        </button>
-        <button onclick="switchTab('post')" id="nav-post" class="nav-tab whitespace-nowrap px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5">
-          <span>Зар нэмэх</span>
-          <span class="px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">ҮНЭГҮЙ</span>
-        </button>
-        <button onclick="switchTab('market')" id="nav-market" class="nav-tab whitespace-nowrap px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all">Хуучин эд</button>
-        <button onclick="switchTab('community')" id="nav-community" class="nav-tab whitespace-nowrap px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all">Байр & Карго</button>
+      <nav class="nav-pills" id="navPills">
+        <button class="pill active" data-tab="home" onclick="switchTab('home')">Нүүр хуудас</button>
+        <button class="pill" data-tab="jobs" onclick="switchTab('jobs')">Ажлын зар</button>
+        <button class="pill" data-tab="videos" onclick="switchTab('videos')">Видео зар</button>
+        <button class="pill" data-tab="market" onclick="switchTab('market')">Хуучин эд</button>
+        <button class="pill" data-tab="post" onclick="switchTab('post')">+ Зар нэмэх</button>
+        <button class="pill" data-tab="partners" onclick="switchTab('partners')">Түншлэл</button>
+        <button class="pill" data-tab="admin" onclick="switchTab('admin')">Админ</button>
       </nav>
+      <div class="user-actions" id="userActions"></div>
     </div>
   </header>
 
-  <!-- Main -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-    <!-- Categories -->
-    <section id="section-categories" class="animate-fade-in">
-      <div class="rounded-3xl bg-gradient-to-r from-sky-400 via-teal-400 to-emerald-400 text-white p-6 sm:p-8 mb-6 shadow-lg shadow-teal-500/15 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div>
-          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/25 text-white text-xs font-semibold mb-3">
-            БНСУ дахь монголчуудын платформ
-          </span>
-          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Ажлын ангиллаа сонгоорой</h1>
-          <p class="mt-2 text-white/95 text-sm sm:text-base max-w-2xl">
-            Доорх ангиллуудаас өөрт тохирох ажлаа шууд олж харна уу. <strong>Ногоон тоо</strong> нь одоо ажилтан авч буй идэвхтэй зарын тоо юм.
-          </p>
-        </div>
-        <div class="flex flex-wrap gap-2.5 shrink-0">
-          <button onclick="switchTab('post')" class="px-5 py-2.5 rounded-2xl bg-white text-teal-700 hover:bg-amber-50 font-bold text-sm shadow-sm">+ Үнэгүй зар нэмэх</button>
-          <button onclick="openPaymentModal()" class="px-5 py-2.5 rounded-2xl bg-amber-300 hover:bg-amber-200 text-slate-900 font-bold text-sm shadow-sm">Эрхээ нээх (6,900₮-с)</button>
-        </div>
-      </div>
+  <main class="container" id="appRoot"></main>
 
-      <div class="flex items-center justify-between mb-4 px-1">
-        <h2 class="text-lg font-extrabold text-slate-800">Бүх ажлын ангилал</h2>
-        <button onclick="jumpToCategory('Бүгд')" class="text-xs font-bold text-teal-600 hover:underline">Бүх зарыг харах →</button>
-      </div>
-      <div id="categories-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4"></div>
-    </section>
-
-    <!-- Jobs -->
-    <section id="section-jobs" class="hidden animate-fade-in">
-      <div class="bg-white rounded-3xl border border-sky-100 p-4 sm:p-5 mb-5 shadow-sm">
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 mb-4">
-          <div class="md:col-span-4">
-            <input id="job-search" type="text" oninput="renderJobs()" placeholder="Ажлын нэр, түлхүүр үгээр хайх..." class="w-full px-4 py-2.5 rounded-2xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:border-teal-400 text-sm outline-none" />
-          </div>
-          <div class="md:col-span-3">
-            <select id="city-filter" onchange="renderJobs()" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50/70 text-sm outline-none">
-              <option value="Бүгд">Бүх хот, дүүрэг</option>
-            </select>
-          </div>
-          <div class="md:col-span-3 flex items-center">
-            <label class="flex items-center gap-2 cursor-pointer px-3.5 py-2.5 w-full rounded-2xl border border-emerald-200 bg-emerald-50/60 text-xs font-bold text-emerald-800">
-              <input type="checkbox" id="only-open-toggle" onchange="renderJobs()" class="w-4 h-4 accent-emerald-600 rounded" />
-              <span>Зөвхөн ногоон (идэвхтэй)</span>
-            </label>
-          </div>
-          <div class="md:col-span-2">
-            <button onclick="resetJobFilters()" class="w-full py-2.5 px-3 rounded-2xl border border-slate-200 hover:bg-sky-50 text-slate-600 text-sm font-semibold">Цэвэрлэх</button>
-          </div>
-        </div>
-        <div class="flex items-center justify-between mb-2">
-          <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Ангиллаар шүүх</span>
-          <span id="job-count-label" class="text-xs font-bold text-teal-600">0 зар</span>
-        </div>
-        <div id="category-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
-      </div>
-
-      <div class="relative rounded-3xl min-h-[260px]">
-        <div id="jobs-paywall-overlay" class="hidden absolute inset-0 z-20 flex items-center justify-center px-4"></div>
-        <div id="jobs-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-      </div>
-    </section>
-
-    <!-- Saved -->
-    <section id="section-saved" class="hidden animate-fade-in">
-      <div class="mb-6">
-        <h2 class="text-2xl font-extrabold text-slate-800">Хадгалсан зарууд</h2>
-        <p class="text-sm text-slate-600 mt-1">Таны хадгалсан ажлын зарууд энд харагдана.</p>
-      </div>
-      <div id="saved-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-    </section>
-
-    <!-- Post Job -->
-    <section id="section-post" class="hidden animate-fade-in">
-      <div class="max-w-3xl mx-auto bg-white rounded-3xl border border-emerald-100 shadow-sm overflow-hidden">
-        <div class="bg-gradient-to-r from-emerald-400 via-teal-400 to-sky-400 px-6 py-6 text-white">
-          <h2 class="text-2xl font-extrabold">Ажлын зар байршуулах (ҮНЭГҮЙ)</h2>
-          <p class="text-white/95 text-sm mt-1">Ямар нэгэн төлбөргүйгээр ажлын зараа шууд нийтэлнэ.</p>
-        </div>
-        <form id="post-job-form" onsubmit="handlePostJob(event)" class="p-6 sm:p-8 space-y-4">
-          <div>
-            <label class="block text-sm font-semibold text-slate-700 mb-1">Гарчиг *</label>
-            <input id="pj-title" type="text" required placeholder="Жнь: Сөүл Дунгэмүнд туслах ажилтан авна" class="w-full px-4 py-2.5 rounded-2xl border border-slate-200 text-sm outline-none" />
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-sm font-semibold text-slate-700 mb-1">Ангилал *</label>
-              <select id="pj-category" required class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 text-sm outline-none"></select>
-            </div>
-            <div>
-              <label class="block text-sm font-semibold text-slate-700 mb-1">Хот / Дүүрэг *</label>
-              <select id="pj-city" required class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 text-sm outline-none"></select>
-            </div>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-sm font-semibold text-slate-700 mb-1">Цалин *</label>
-              <input id="pj-salary" type="text" required placeholder="130,000 KRW / өдөр" class="w-full px-4 py-2.5 rounded-2xl border border-slate-200 text-sm outline-none" />
-            </div>
-            <div>
-              <label class="block text-sm font-semibold text-slate-700 mb-1">Ажиллах цаг *</label>
-              <input id="pj-hours" type="text" required placeholder="08:00 - 18:00" class="w-full px-4 py-2.5 rounded-2xl border border-slate-200 text-sm outline-none" />
-            </div>
-          </div>
-          <div>
-            <label class="block text-sm font-semibold text-slate-700 mb-1">Холбоо барих *</label>
-            <input id="pj-contact" type="text" required placeholder="010-1234-5678" class="w-full px-4 py-2.5 rounded-2xl border border-slate-200 text-sm outline-none" />
-          </div>
-          <div>
-            <label class="block text-sm font-semibold text-slate-700 mb-1">Дэлгэрэнгүй *</label>
-            <textarea id="pj-desc" rows="4" required class="w-full px-4 py-2.5 rounded-2xl border border-slate-200 text-sm outline-none"></textarea>
-          </div>
-          <label class="flex items-center gap-2.5 p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-sm font-semibold text-amber-900">
-            <input type="checkbox" id="pj-featured" class="w-4 h-4 accent-amber-500" />
-            <span>Онцгой зар болгох (демо)</span>
-          </label>
-          <button type="submit" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-bold text-sm">Зар нийтлэх</button>
-        </form>
-      </div>
-    </section>
-
-    <!-- Market -->
-    <section id="section-market" class="hidden animate-fade-in">
-      <div class="flex items-center justify-between gap-4 mb-6">
-        <div>
-          <h2 class="text-2xl font-extrabold text-slate-800">Хуучин эд зүйлс</h2>
-          <p class="text-sm text-slate-600">Солонгос дахь монголчуудын зар.</p>
-        </div>
-        <button onclick="openNewItemModal()" class="px-5 py-2.5 rounded-2xl bg-teal-500 text-white text-sm font-bold">+ Эд зүйл нэмэх</button>
-      </div>
-      <div class="relative rounded-3xl min-h-[220px]">
-        <div id="market-paywall-overlay" class="hidden absolute inset-0 z-20 flex items-center justify-center px-4"></div>
-        <div id="market-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-      </div>
-    </section>
-
-    <!-- Community -->
-    <section id="section-community" class="hidden animate-fade-in">
-      <div class="mb-6">
-        <h2 class="text-2xl font-extrabold text-slate-800">Байр & Карго</h2>
-        <p class="text-sm text-slate-600">Байр түрээс болон ачаа тээврийн мэдээлэл.</p>
-      </div>
-      <div class="relative rounded-3xl min-h-[220px]">
-        <div id="community-paywall-overlay" class="hidden absolute inset-0 z-20 flex items-center justify-center px-4"></div>
-        <div id="community-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
-      </div>
-    </section>
-  </main>
-
-  <footer class="bg-white/80 border-t border-sky-100 mt-12">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
-      <div class="font-bold text-slate-700">ejob — Солонгос Ажил & Зар © 2026</div>
-      <div>1 сар: 6,900₮ • 3 сар: 18,000₮ • 9 сар VIP: 46,000₮ (Хаан банк)</div>
-    </div>
+  <footer class="footer">
+    <strong>ejob — Солонгос Ажил & Зар</strong> · 1 сар: 6,900₮ · 3 сар: 18,000₮ · 9 сар VIP: 46,000₮ ·
+    <button class="btn" style="padding:4px 10px;margin-left:6px" onclick="openModal('installModal')">📱 Гар утсанд суулгах</button>
+    <button class="btn" style="padding:4px 10px;margin-left:4px" onclick="openModal('sbModal')">🔌 Supabase тохиргоо</button>
   </footer>
 
-  <!-- Auth Modal -->
-  <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl overflow-hidden">
-      <div class="px-6 py-5 border-b border-sky-50 flex items-center justify-between bg-sky-50">
+  <!-- Auth / Profile Modal -->
+  <div class="modal-backdrop" id="authModal">
+    <div class="modal">
+      <h3 style="margin-top:0">Нэвтрэх / Профайл</h3>
+      <div class="form-grid">
+        <div class="field"><label>Нэр</label><input id="authName" placeholder="Жишээ: Ганбаа" /></div>
+        <div class="field"><label>Имэйл</label><input id="authEmail" type="email" placeholder="name@example.com" /></div>
+        <div class="field"><label>Нууц үг (Supabase Auth)</label><input id="authPassword" type="password" placeholder="••••••••" /></div>
+        <div class="field">
+          <label>Эрх (Offline горим)</label>
+          <select id="authPlan">
+            <option value="free">free</option>
+            <option value="1m">1m</option>
+            <option value="3m">3m</option>
+            <option value="vip">vip</option>
+          </select>
+        </div>
+      </div>
+      <div class="field" style="margin-top:10px">
+        <label>Аватар</label>
+        <div class="avatar-picker" id="avatarPicker"></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:16px">
+        <button class="btn" onclick="closeModal('authModal')">Хаах</button>
+        <button class="btn" onclick="signUpSupabase()">Бүртгүүлэх</button>
+        <button class="btn btn-primary" onclick="signInOrSaveProfile()">Нэвтрэх / Хадгалах</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Payment Gate Modal -->
+  <div class="modal-backdrop" id="paywallModal">
+    <div class="modal">
+      <h3 style="margin-top:0;color:var(--danger)">🔒 Төлбөрийн нэхэмжлэх</h3>
+      <p style="font-size:14px;color:var(--muted)">
+        Ажлын зарын бүрэн мэдээлэл, утасны дугаар харахын тулд төлбөрийн хүсэлт илгээж баталгаажуулна уу. Төлөөгүй тохиолдолд нүүр хуудас руу буцна.
+      </p>
+      <div class="section-card" style="padding:12px;background:#f8fafc;box-shadow:none">
+        <div><strong>Банк:</strong> Хаан банк · <strong>Данс:</strong> 5000 1234 56</div>
+        <div><strong>Гүйлгээний утга:</strong> <code id="payRef">EJ-2026</code></div>
+        <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn" onclick="pickPayPackage('1m', 6900)">1 сар — 6,900₮</button>
+          <button class="btn" onclick="pickPayPackage('3m', 18000)">3 сар — 18,000₮</button>
+          <button class="btn" onclick="pickPayPackage('vip', 46000)">9 сар VIP — 46,000₮</button>
+        </div>
+        <div style="margin-top:8px;font-size:13px" id="paySelectedText">Сонгосон: 1M (6,900₮)</div>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;margin-top:14px">
+        <button class="btn btn-danger" onclick="returnHomeFromPaywall()">Нүүр хуудас руу буцах</button>
+        <button class="btn btn-primary" onclick="submitPaymentRequest()">Төлбөрийн хүсэлт илгээх</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Supabase Config Modal -->
+  <div class="modal-backdrop" id="sbModal">
+    <div class="modal">
+      <h3 style="margin-top:0">🔌 Supabase холболтын тохиргоо</h3>
+      <div class="field"><label>Project URL</label><input id="sbUrlInput" /></div>
+      <div class="field" style="margin-top:8px"><label>Publishable / anon key</label><input id="sbKeyInput" /></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
+        <button class="btn" onclick="resetSupabaseConfig()">Анхдагч болгох</button>
+        <button class="btn" onclick="closeModal('sbModal')">Хаах</button>
+        <button class="btn btn-primary" onclick="saveSupabaseConfig()">Хадгалж холбох</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Install Modal -->
+  <div class="modal-backdrop" id="installModal">
+    <div class="modal">
+      <h3 style="margin-top:0">📱 Гар утсанд суулгах заавар</h3>
+      <p style="font-size:13px;color:var(--muted)">
+        <strong>Android (Chrome):</strong> ⋮ цэс → <em>Апп суулгах</em>.<br />
+        <strong>iPhone (Safari):</strong> Хуваалцах → <em>Нүүр дэлгэцэнд нэмэх</em>.
+      </p>
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+        <svg width="110" height="110" viewBox="0 0 11 11" style="border:1px solid var(--line);border-radius:10px;padding:6px;background:#fff">
+          <path fill="#0f172a" d="M0 0h3v3H0zm1 1v1h1V1zm7-1h3v3H8zm1 1v1h1V1zM0 8h3v3H0zm1 1v1h1V9zm4-8h1v2H5zm2 2h1v1H7zM4 5h3v1H4zm4 1h2v1H8zM5 8h2v2H5zm3 0h1v3H8z"/>
+        </svg>
         <div>
-          <h3 class="text-lg font-extrabold text-slate-800">Нэвтрэх / Бүртгүүлэх</h3>
-          <p class="text-xs text-slate-500">Supabase Auth имэйл баталгаажуулалт</p>
-        </div>
-        <button onclick="closeModal('auth-modal')" class="w-8 h-8 rounded-full hover:bg-white text-slate-500">✕</button>
-      </div>
-      <div class="p-6 space-y-4">
-        <input id="auth-email-input" type="email" placeholder="example@gmail.com" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 text-sm outline-none" />
-        <input id="auth-password-input" type="password" placeholder="Нууц үг (6+ тэмдэгт)" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 text-sm outline-none" />
-        <div class="grid grid-cols-2 gap-2.5">
-          <button onclick="signInEmail()" class="py-3 rounded-2xl bg-teal-500 hover:bg-teal-600 text-white font-bold text-sm">Нэвтрэх</button>
-          <button onclick="signUpEmail()" class="py-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold text-sm">Бүртгүүлэх</button>
+          <div style="font-size:13px"><strong>Веб:</strong> ejob-eta.vercel.app</div>
+          <button class="btn btn-primary" style="margin-top:8px" onclick="triggerInstallPrompt()">Шууд суулгах</button>
         </div>
       </div>
-    </div>
-  </div>
-
-  <!-- Payment Modal -->
-  <div id="payment-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
-      <div class="bg-gradient-to-r from-emerald-500 via-teal-500 to-sky-500 px-6 py-4 text-white flex items-center justify-between">
-        <div>
-          <span class="text-[11px] uppercase tracking-wider font-bold text-emerald-50">Багцаа сонгоно уу</span>
-          <h3 class="text-xl font-extrabold">ejob Эрх нээх — Хаан банк</h3>
-        </div>
-        <button onclick="closeModal('payment-modal')" class="w-8 h-8 rounded-full bg-white/20 text-white">✕</button>
-      </div>
-      <div class="p-5 sm:p-6 space-y-4 overflow-y-auto">
-        <div class="space-y-2.5">
-          <div onclick="selectPlan('1m')" id="plan-card-1m" class="cursor-pointer rounded-2xl border-2 p-3.5 flex items-center justify-between gap-3">
-            <div>
-              <span class="block text-sm font-extrabold text-slate-800">1 сар</span>
-              <span class="block text-xs text-slate-500">Бүх ажлын зар, хуучин эд, байр & карго</span>
-            </div>
-            <span class="text-lg font-extrabold text-teal-600">6,900₮</span>
-          </div>
-          <div onclick="selectPlan('3m')" id="plan-card-3m" class="cursor-pointer rounded-2xl border-2 p-3.5 flex items-center justify-between gap-3">
-            <div>
-              <span class="block text-sm font-extrabold text-slate-800">3 сар</span>
-              <span class="block text-xs text-slate-500">Хэмнэлттэй багц</span>
-            </div>
-            <span class="text-lg font-extrabold text-sky-600">18,000₮</span>
-          </div>
-          <div onclick="selectPlan('9m_vip')" id="plan-card-9m_vip" class="cursor-pointer rounded-2xl border-2 p-4 bg-amber-50/70 flex items-center justify-between gap-3">
-            <div>
-              <span class="block text-sm font-extrabold text-amber-950">9 сар — VIP</span>
-              <span class="block text-xs text-amber-800">Бүх эрх + SMS мэдэгдэл</span>
-            </div>
-            <span class="text-xl font-extrabold text-amber-600">46,000₮</span>
-          </div>
-        </div>
-
-        <div class="space-y-2.5 text-sm pt-2 border-t border-slate-100">
-          <div class="flex items-center justify-between p-3 rounded-2xl bg-sky-50 border border-sky-100">
-            <span class="text-xs font-bold text-sky-900">Шилжүүлэх дүн:</span>
-            <div class="flex items-center gap-2">
-              <span id="pay-amount-display" class="text-xl font-extrabold text-teal-700">6,900₮</span>
-              <button onclick="copySelectedAmount()" class="px-2.5 py-1 rounded-xl bg-white border border-sky-200 text-[11px] font-bold text-teal-600">Хуулах</button>
-            </div>
-          </div>
-          <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
-            <div>
-              <span class="block text-[11px] text-slate-500">Хаан банк (<span id="khan-bank-holder">Баатар Шижир</span>)</span>
-              <span id="khan-bank-account" class="font-bold text-slate-900">MN050005005005756793</span>
-            </div>
-            <button onclick="copyText(KHAN_BANK.account, 'Дансны дугаар хуулагдлаа')" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-teal-600">Хуулах</button>
-          </div>
-          <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-2">
-            <div>
-              <span class="block text-[11px] text-amber-700">Гүйлгээний утга</span>
-              <span id="pay-ref-code" class="font-extrabold text-amber-900 text-xs">EJ-4829</span>
-            </div>
-            <button onclick="copyText(document.getElementById('pay-ref-code').textContent, 'Гүйлгээний утга хуулагдлаа')" class="px-3 py-1.5 rounded-xl bg-white border border-amber-200 text-xs font-bold text-amber-800">Хуулах</button>
-          </div>
-        </div>
-
-        <button onclick="submitPaymentRequest()" class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-bold text-sm">
-          Төлбөр төлсөн — Хүсэлт илгээх
-        </button>
-        <p id="payment-status-note" class="text-xs text-slate-500 text-center"></p>
-      </div>
-    </div>
-  </div>
-
-  <!-- Notifications Modal -->
-  <div id="notifications-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl overflow-hidden">
-      <div class="px-6 py-4 border-b border-sky-100 flex items-center justify-between bg-sky-50">
-        <h3 class="text-lg font-extrabold text-slate-800">Мэдэгдэл</h3>
-        <button onclick="closeModal('notifications-modal')" class="w-8 h-8 rounded-full hover:bg-white text-slate-500">✕</button>
-      </div>
-      <div id="notifications-content" class="p-5 max-h-[65vh] overflow-y-auto space-y-3"></div>
-    </div>
-  </div>
-
-  <!-- New Market Item Modal -->
-  <div id="new-item-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl overflow-hidden">
-      <div class="px-6 py-4 border-b border-sky-100 flex items-center justify-between bg-sky-50">
-        <h3 class="text-lg font-extrabold text-slate-800">Хуучин эд зүйл нэмэх</h3>
-        <button onclick="closeModal('new-item-modal')" class="w-8 h-8 rounded-full hover:bg-white text-slate-500">✕</button>
-      </div>
-      <form onsubmit="handleAddMarketItem(event)" class="p-6 space-y-3">
-        <input id="mi-title" type="text" required placeholder="Эд зүйлийн нэр" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 text-sm outline-none" />
-        <input id="mi-price" type="text" required placeholder="Үнэ (Жнь: 50,000 KRW)" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 text-sm outline-none" />
-        <input id="mi-city" type="text" required placeholder="Хот / Дүүрэг (Жнь: Сөүл)" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 text-sm outline-none" />
-        <input id="mi-contact" type="text" required placeholder="Утас / KakaoTalk" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 text-sm outline-none" />
-        <button type="submit" class="w-full py-3 rounded-2xl bg-teal-500 text-white font-bold text-sm">Нэмэх</button>
-      </form>
+      <div style="text-align:right;margin-top:14px"><button class="btn" onclick="closeModal('installModal')">Хаах</button></div>
     </div>
   </div>
 
   <script>
-    const SUPABASE_URL = 'https://gijxywlcaaxylulnrxey.supabase.co';
-    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imdpanh5d2xjYWF4eWx1bG5yeGV5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgxNjc3MDUsImV4cCI6MjExMzc0MzcwNX0.008ImElX1vG29-dDfX27zmSPljFvDPX855q75beWYFs';
-    const APP_URL = 'https://ejob-eta.vercel.app';
-    const supabaseClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
-
-    const KHAN_BANK = {
-      account: 'MN050005005005756793',
-      holder: 'Баатар Шижир',
-    };
-
-    const PLANS = {
-      '1m': { label: '1 сар', amount: 6900, text: '6,900₮' },
-      '3m': { label: '3 сар', amount: 18000, text: '18,000₮' },
-      '9m_vip': { label: '9 сар VIP', amount: 46000, text: '46,000₮' },
-    };
+    const DEFAULT_SB_URL = 'https://gijxywlcaaxylulnrxey.supabase.co';
+    const DEFAULT_SB_KEY = 'sb_publishable_ctDajjzzxYXyIebyVtAV0A_4EPqcWBn';
 
     const CATEGORIES = [
-      { name: 'Барилга', icon: '🏗️' },
-      { name: 'Үйлдвэр', icon: '🏭' },
-      { name: 'Хоол, ресторан', icon: '🍜' },
-      { name: 'Цэвэрлэгээ', icon: '🧹' },
-      { name: 'Хүргэлт, ложистик', icon: '🚚' },
-      { name: 'Худалдаа, дэлгүүр', icon: '🛒' },
-      { name: 'Асрамж, үйлчилгээ', icon: '🤝' },
-      { name: 'Бусад ажил', icon: '💼' },
+      { id: 'part', name: 'Цагийн ажил', icon: '⏱️', bg: '#fee2e2' },
+      { id: 'full', name: 'Байнгын ажил', icon: '💼', bg: '#dbeafe' },
+      { id: 'move', name: 'Айл нүүлгэлт', icon: '🚚', bg: '#ffedd5' },
+      { id: 'demo', name: 'Барилга нураалтын ажил', icon: '🔨', bg: '#f3e8ff' },
+      { id: 'clean', name: 'Айл цэвэрлэгээ', icon: '🧹', bg: '#dcfce7' },
+      { id: 'parcel', name: 'Тэгбэ', icon: '📦', bg: '#fef3c7' },
+      { id: 'build', name: 'Барилгын ажил', icon: '🏗️', bg: '#e0e7ff' },
+      { id: 'farm', name: 'Газар тариалан', icon: '🌾', bg: '#ecfccb' },
+      { id: 'factory', name: 'Үйлдвэр', icon: '🏭', bg: '#e0f2fe' },
+      { id: 'hotel', name: 'Зочид буудал', icon: '🏨', bg: '#fce7f3' },
+      { id: 'airport', name: 'Онгоцны буудлаас тосох', icon: '✈️', bg: '#cffafe' },
+      { id: 'guide', name: 'Орчуулга хөтөч', icon: '🗣️', bg: '#ede9fe' },
+      { id: 'med', name: 'Эмнэлэг болон гоо сайхны эмнэлгийн орчуулга', icon: '🏥', bg: '#ffe4e6' },
+      { id: 'furniture', name: 'Тавилга угсралт', icon: '🪑', bg: '#f1f5f9' },
+      { id: 'greenhouse', name: 'Хүлэмжний ажил', icon: '🌱', bg: '#d1fae5' },
+      { id: 'dish', name: 'Ресторан угаагч', icon: '🍽️', bg: '#fef9c3' },
+      { id: 'server', name: 'Ресторан зөөгч', icon: '🧑‍🍳', bg: '#fae8ff' },
+      { id: 'other', name: 'Бусад', icon: '✨', bg: '#e2e8f0' }
     ];
+    const AVATARS = ['🧑‍💼', '👩‍💻', '🧑‍🔧', '🇰🇷', '🇲🇳', '🌟'];
+    const EMOJIS = ['👍', '🔥', '❤️', '👏', '🙏'];
+    const STORAGE_KEY = 'ejob_sb_state_v1';
+    const SB_CFG_KEY = 'ejob_sb_cfg_v1';
 
-    const CITIES = ['Сөүл', 'Инчон', 'Кёнги', 'Пусан', 'Тэгү', 'Тэжон', 'Квангжү'];
+    const defaultState = {
+      activeTab: 'home', selectedCategory: null, pendingTab: null, deferredPrompt: null,
+      payPlan: '1m', payAmount: 6900,
+      user: { id: null, name: 'Зочин', email: '', avatar: '🇲🇳', role: 'user', plan: 'free', is_paid: false, loggedIn: false },
+      usersCount: 148,
+      adminProfiles: [],
+      paymentRequests: [],
+      jobs: [
+        { id: 1, title: 'Ансан үйлдвэрийн савлагаа', cat: 'factory', pay: '110,000₩/өдөр', phone: '010-1234-5678', img: '', desc: 'Өдрийн ээлж, унаа хоолтой.', reactions: { '👍': 4, '🔥': 2 }, comments: [] },
+        { id: 2, title: 'Сөүл зочид буудлын өрөө цэвэрлэгээ', cat: 'hotel', pay: '15,000₩/цаг', phone: '010-5555-8899', img: '', desc: 'Солонгос хэлний анхан шат.', reactions: { '❤️': 3 }, comments: [] },
+        { id: 3, title: 'Инчон нисэх буудлаас тосох', cat: 'airport', pay: '85,000₩/удаа', phone: '010-7777-2211', img: '', desc: 'Шөнийн нислэг.', reactions: { '👏': 2 }, comments: [] }
+      ],
+      videos: [{ id: 1, title: 'Хүлэмжний ажлын орчин', cat: 'greenhouse', url: '', note: 'Богино видео зар', reactions: { '🔥': 6 }, comments: [] }],
+      market: [{ id: 1, title: 'Угаалгын машин 10кг', price: '120,000₩', img: '', desc: 'Цэвэрхэн.', reactions: { '👍': 3 }, comments: [] }],
+      partners: [{ id: 1, org: 'Seoul Logistics Co.', contact: 'hr@seoullog.kr', note: 'Улирлын ажилтны гэрээ' }]
+    };
 
-    let currentUser = null;
-    let userPlan = 'free';
-    let selectedPlanInModal = '1m';
-    let paymentRefCode = 'EJ-' + Math.floor(1000 + Math.random() * 9000);
-    let activeCategory = 'Бүгд';
-    let savedJobIds = JSON.parse(localStorage.getItem('ejob_saved') || '[]');
+    let sbClient = null;
+    let state = loadState();
 
-    let jobs = [
-      { id: 1, title: 'Сөүл Дунгэмүнд туслах ажилтан', category: 'Хоол, ресторан', city: 'Сөүл', salary: '130,000 KRW / өдөр', hours: '09:00 - 20:00', contact: '010-2345-6789', status: 'open', featured: true, desc: 'Өдрийн хоол олгоно.' },
-      { id: 2, title: 'Ансан үйлдвэрийн савлагаа', category: 'Үйлдвэр', city: 'Кёнги', salary: '3,100,000 KRW / сар', hours: '08:00 - 17:00', contact: '010-8765-4321', status: 'open', featured: false, desc: 'Байр олгох боломжтой.' },
-      { id: 3, title: 'Инчон агуулахын ажилтан', category: 'Хүргэлт, ложистик', city: 'Инчон', salary: '140,000 KRW / өдөр', hours: '07:00 - 16:00', contact: '010-5555-1212', status: 'closed', featured: false, desc: 'Ажилтан авсан.' },
-    ];
-
-    let marketItems = [
-      { id: 1, title: 'Хөргөгч (цэвэрхэн)', price: '80,000 KRW', city: 'Сөүл', contact: '010-3333-2222' },
-      { id: 2, title: 'Угаалгын машин', price: '95,000 KRW', city: 'Ансан', contact: '010-4444-1111' },
-    ];
-
-    let communityItems = [
-      { id: 1, title: 'Сөүл 1 өрөө байр түрээс', detail: 'Барьцаа 500,000₩, сар 450,000₩', contact: '010-9090-1010' },
-      { id: 2, title: 'Улаанбаатар чиглэлийн карго', detail: 'Долоо хоног бүрийн Пүрэв гарагт явна', contact: '010-7070-2020' },
-    ];
-
-    function showToast(msg, type = 'info') {
-      const container = document.getElementById('toast-container');
-      const div = document.createElement('div');
-      const colors = type === 'error' ? 'bg-rose-600 text-white' : 'bg-slate-900 text-white';
-      div.className = `px-4 py-3 rounded-2xl shadow-lg text-xs font-bold pointer-events-auto animate-fade-in ${colors}`;
-      div.textContent = msg;
-      container.appendChild(div);
-      setTimeout(() => div.remove(), 3200);
+    function escapeHtml(v) {
+      return String(v ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
     }
-
-    function openModal(id) {
-      document.getElementById(id)?.classList.remove('hidden');
+    function cloneDefault() { return JSON.parse(JSON.stringify(defaultState)); }
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? { ...cloneDefault(), ...JSON.parse(raw), deferredPrompt: null, pendingTab: null } : cloneDefault();
+      } catch { return cloneDefault(); }
     }
-
-    function closeModal(id) {
-      document.getElementById(id)?.classList.add('hidden');
+    function persist() {
+      const { deferredPrompt, pendingTab, ...saveable } = state;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(saveable));
     }
-
-    function openAuthModal() {
-      openModal('auth-modal');
+    function getSbConfig() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(SB_CFG_KEY) || '{}');
+        return { url: saved.url || DEFAULT_SB_URL, key: saved.key || DEFAULT_SB_KEY };
+      } catch { return { url: DEFAULT_SB_URL, key: DEFAULT_SB_KEY }; }
     }
-
-    function openPaymentModal(planId = '1m') {
-      selectPlan(planId);
-      document.getElementById('payment-status-note').textContent = '';
-      openModal('payment-modal');
-    }
-
-    function openNotificationsModal() {
-      const box = document.getElementById('notifications-content');
-      box.innerHTML = `<div class="p-3 rounded-2xl bg-sky-50 text-xs text-slate-700">Шинэ ажлын зарын SMS мэдэгдэл <strong>9 сар VIP</strong> багц дээр идэвхжинэ.</div>`;
-      openModal('notifications-modal');
-    }
-
-    function openNewItemModal() {
-      openModal('new-item-modal');
-    }
-
-    function selectPlan(planId) {
-      selectedPlanInModal = PLANS[planId] ? planId : '1m';
-      ['1m', '3m', '9m_vip'].forEach((id) => {
-        const card = document.getElementById(`plan-card-${id}`);
-        if (!card) return;
-        const active = id === selectedPlanInModal;
-        card.className = card.className.replace(/border-(teal|sky|amber|slate)-(200|500)/g, '');
-        card.classList.add(active ? 'border-teal-500' : 'border-slate-200');
-      });
-      document.getElementById('pay-amount-display').textContent = PLANS[selectedPlanInModal].text;
-      paymentRefCode = 'EJ-' + Math.floor(1000 + Math.random() * 9000);
-      document.getElementById('pay-ref-code').textContent = paymentRefCode;
-    }
-
-    function copyText(text, label) {
-      navigator.clipboard?.writeText(text).catch(() => {});
-      showToast(label || 'Хуулагдлаа');
-    }
-
-    function copySelectedAmount() {
-      copyText(String(PLANS[selectedPlanInModal].amount), 'Дүн хуулагдлаа');
-    }
-
-    function switchTab(tab) {
-      ['categories', 'jobs', 'saved', 'post', 'market', 'community'].forEach((name) => {
-        document.getElementById(`section-${name}`)?.classList.toggle('hidden', name !== tab);
-        const btn = document.getElementById(`nav-${name}`);
-        if (btn) {
-          btn.className = name === tab
-            ? 'nav-tab whitespace-nowrap px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-teal-500 text-white shadow-sm'
-            : 'nav-tab whitespace-nowrap px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-sky-50';
+    function initSupabase() {
+      const cfg = getSbConfig();
+      const statusEl = document.getElementById('sbStatus');
+      if (cfg.url && cfg.key && window.supabase && typeof window.supabase.createClient === 'function') {
+        try {
+          sbClient = window.supabase.createClient(cfg.url, cfg.key);
+          statusEl.textContent = 'Supabase: холбогдсон';
+          syncSupabaseSession();
+          return;
+        } catch (e) {
+          statusEl.textContent = 'Supabase: тохиргоо шалгана уу';
         }
-      });
-      if (tab === 'jobs') renderJobs();
-      if (tab === 'saved') renderSaved();
-      if (tab === 'market') renderMarket();
-      if (tab === 'community') renderCommunity();
-    }
-
-    function jumpToCategory(cat) {
-      activeCategory = cat;
-      switchTab('jobs');
-    }
-
-    function resetJobFilters() {
-      document.getElementById('job-search').value = '';
-      document.getElementById('city-filter').value = 'Бүгд';
-      document.getElementById('only-open-toggle').checked = false;
-      activeCategory = 'Бүгд';
-      renderJobs();
-    }
-
-    function renderCategories() {
-      const grid = document.getElementById('categories-grid');
-      grid.innerHTML = CATEGORIES.map((c) => {
-        const openCount = jobs.filter((j) => j.category === c.name && j.status === 'open').length;
-        return `
-          <button onclick="jumpToCategory('${c.name}')" class="bg-white rounded-3xl border border-sky-100 hover:border-teal-400 p-4 text-left shadow-sm transition-all flex items-center justify-between gap-2">
-            <div class="flex items-center gap-3 min-w-0">
-              <span class="text-2xl">${c.icon}</span>
-              <span class="font-bold text-sm text-slate-800 truncate">${c.name}</span>
-            </div>
-            <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-extrabold shrink-0">${openCount}</span>
-          </button>
-        `;
-      }).join('');
-    }
-
-    function renderCategoryPills() {
-      const wrap = document.getElementById('category-pills');
-      const list = ['Бүгд', ...CATEGORIES.map((c) => c.name)];
-      wrap.innerHTML = list.map((name) => {
-        const active = name === activeCategory;
-        return `<button onclick="jumpToCategory('${name}')" class="whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-bold ${active ? 'bg-teal-500 text-white' : 'bg-slate-100 text-slate-700 hover:bg-sky-50'}">${name}</button>`;
-      }).join('');
-    }
-
-    function renderJobs() {
-      renderCategoryPills();
-      const q = (document.getElementById('job-search')?.value || '').toLowerCase().trim();
-      const city = document.getElementById('city-filter')?.value || 'Бүгд';
-      const onlyOpen = !!document.getElementById('only-open-toggle')?.checked;
-
-      const filtered = jobs.filter((j) => {
-        if (activeCategory !== 'Бүгд' && j.category !== activeCategory) return false;
-        if (city !== 'Бүгд' && j.city !== city) return false;
-        if (onlyOpen && j.status !== 'open') return false;
-        if (q && !`${j.title} ${j.category} ${j.city} ${j.desc}`.toLowerCase().includes(q)) return false;
-        return true;
-      });
-
-      document.getElementById('job-count-label').textContent = `${filtered.length} зар`;
-      const grid = document.getElementById('jobs-grid');
-      grid.innerHTML = filtered.map((j) => {
-        const isSaved = savedJobIds.includes(j.id);
-        const isOpen = j.status === 'open';
-        return `
-          <div class="bg-white rounded-3xl border ${j.featured ? 'border-amber-300 ring-2 ring-amber-200/60' : 'border-sky-100'} p-5 shadow-sm flex flex-col justify-between gap-3">
-            <div>
-              <div class="flex items-center justify-between gap-2 mb-2">
-                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${isOpen ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
-                  ${isOpen ? 'Ажилтан авч байна' : 'Ажилтан авсан'}
-                </span>
-                <button onclick="toggleSaveJob(${j.id})" class="text-sm font-bold ${isSaved ? 'text-rose-500' : 'text-slate-400'}">${isSaved ? '♥' : '♡'}</button>
-              </div>
-              <h3 class="font-extrabold text-slate-900 text-base">${j.title}</h3>
-              <p class="text-xs text-slate-500 mt-1">${j.city} • ${j.category}</p>
-              <p class="text-sm font-bold text-teal-700 mt-2">${j.salary}</p>
-              <p class="text-xs text-slate-600 mt-1">${j.desc}</p>
-            </div>
-            <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-              <span class="font-semibold text-slate-700">${j.contact}</span>
-              <button onclick="toggleJobStatus(${j.id})" class="px-3 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">Төлөв солих</button>
-            </div>
-          </div>
-        `;
-      }).join('') || '<p class="text-sm text-slate-500 col-span-full">Тохирох зар олдсонгүй.</p>';
-    }
-
-    function toggleSaveJob(id) {
-      if (savedJobIds.includes(id)) {
-        savedJobIds = savedJobIds.filter((x) => x !== id);
       } else {
-        savedJobIds.push(id);
+        sbClient = null;
+        statusEl.textContent = 'Supabase: offline горим';
       }
-      localStorage.setItem('ejob_saved', JSON.stringify(savedJobIds));
-      updateSavedBadge();
-      renderJobs();
-      renderSaved();
+    }
+    function saveSupabaseConfig() {
+      const url = document.getElementById('sbUrlInput').value.trim() || DEFAULT_SB_URL;
+      const key = document.getElementById('sbKeyInput').value.trim() || DEFAULT_SB_KEY;
+      localStorage.setItem(SB_CFG_KEY, JSON.stringify({ url, key }));
+      closeModal('sbModal');
+      initSupabase();
+      render();
+    }
+    function resetSupabaseConfig() {
+      localStorage.removeItem(SB_CFG_KEY);
+      document.getElementById('sbUrlInput').value = DEFAULT_SB_URL;
+      document.getElementById('sbKeyInput').value = DEFAULT_SB_KEY;
+      initSupabase();
+      render();
     }
 
-    function updateSavedBadge() {
-      document.getElementById('saved-count-badge').textContent = String(savedJobIds.length);
+    async function syncSupabaseSession() {
+      if (!sbClient) return;
+      try {
+        const { data: { user } } = await sbClient.auth.getUser();
+        if (!user) return;
+        state.user.id = user.id;
+        state.user.email = user.email || '';
+        state.user.loggedIn = true;
+        await fetchMyProfileAndPayments();
+        if (state.user.role === 'admin') await fetchAdminData();
+        persist();
+        render();
+      } catch {}
     }
 
-    function toggleJobStatus(id) {
-      const item = jobs.find((j) => j.id === id);
-      if (!item) return;
-      item.status = item.status === 'open' ? 'closed' : 'open';
-      renderCategories();
-      renderJobs();
-      showToast(item.status === 'open' ? 'Ногоон (идэвхтэй) боллоо' : 'Улаан (ажилтан авсан) боллоо');
-    }
-
-    function renderSaved() {
-      const grid = document.getElementById('saved-grid');
-      const list = jobs.filter((j) => savedJobIds.includes(j.id));
-      grid.innerHTML = list.map((j) => `
-        <div class="bg-white rounded-3xl border border-sky-100 p-5 shadow-sm">
-          <h3 class="font-extrabold text-slate-900">${j.title}</h3>
-          <p class="text-xs text-slate-500 mt-1">${j.city} • ${j.salary}</p>
-          <p class="text-xs font-bold text-teal-700 mt-2">${j.contact}</p>
-        </div>
-      `).join('') || '<p class="text-sm text-slate-500">Хадгалсан зар байхгүй байна.</p>';
-    }
-
-    function handlePostJob(e) {
-      e.preventDefault();
-      const newJob = {
-        id: Date.now(),
-        title: document.getElementById('pj-title').value.trim(),
-        category: document.getElementById('pj-category').value,
-        city: document.getElementById('pj-city').value,
-        salary: document.getElementById('pj-salary').value.trim(),
-        hours: document.getElementById('pj-hours').value.trim(),
-        contact: document.getElementById('pj-contact').value.trim(),
-        desc: document.getElementById('pj-desc').value.trim(),
-        featured: document.getElementById('pj-featured').checked,
-        status: 'open',
-      };
-      jobs.unshift(newJob);
-      document.getElementById('post-job-form').reset();
-      renderCategories();
-      switchTab('jobs');
-      showToast('Ажлын зар нэмэгдлээ');
-    }
-
-    function renderMarket() {
-      document.getElementById('market-grid').innerHTML = marketItems.map((m) => `
-        <div class="bg-white rounded-3xl border border-sky-100 p-5 shadow-sm">
-          <h3 class="font-extrabold text-slate-900">${m.title}</h3>
-          <p class="text-sm font-bold text-teal-700 mt-1">${m.price}</p>
-          <p class="text-xs text-slate-500 mt-1">${m.city} • ${m.contact}</p>
-        </div>
-      `).join('');
-    }
-
-    function handleAddMarketItem(e) {
-      e.preventDefault();
-      marketItems.unshift({
-        id: Date.now(),
-        title: document.getElementById('mi-title').value.trim(),
-        price: document.getElementById('mi-price').value.trim(),
-        city: document.getElementById('mi-city').value.trim(),
-        contact: document.getElementById('mi-contact').value.trim(),
-      });
-      e.target.reset();
-      closeModal('new-item-modal');
-      renderMarket();
-      showToast('Эд зүйл нэмэгдлээ');
-    }
-
-    function renderCommunity() {
-      document.getElementById('community-grid').innerHTML = communityItems.map((c) => `
-        <div class="bg-white rounded-3xl border border-sky-100 p-5 shadow-sm">
-          <h3 class="font-extrabold text-slate-900">${c.title}</h3>
-          <p class="text-xs text-slate-600 mt-1">${c.detail}</p>
-          <p class="text-xs font-bold text-teal-700 mt-2">${c.contact}</p>
-        </div>
-      `).join('');
-    }
-
-    async function signInEmail() {
-      const email = document.getElementById('auth-email-input').value.trim();
-      const password = document.getElementById('auth-password-input').value;
-      if (!supabaseClient) return showToast('Supabase тохиргоо шалгана уу', 'error');
-      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
-      if (error) return showToast(error.message, 'error');
-      currentUser = data.user;
-      renderAuthArea();
-      closeModal('auth-modal');
-      showToast('Амжилттай нэвтэрлээ');
-    }
-
-    async function signUpEmail() {
-      const email = document.getElementById('auth-email-input').value.trim();
-      const password = document.getElementById('auth-password-input').value;
-      if (!supabaseClient) return showToast('Supabase тохиргоо шалгана уу', 'error');
-      const { error } = await supabaseClient.auth.signUp({
-        email,
-        password,
-        options: { emailRedirectTo: APP_URL },
-      });
-      if (error) return showToast(error.message, 'error');
-      showToast('Бүртгэл үүслээ. Имэйлээ шалгана уу');
-    }
-
-    async function logout() {
-      if (supabaseClient) await supabaseClient.auth.signOut();
-      currentUser = null;
-      renderAuthArea();
-      showToast('Гарлаа');
-    }
-
-    function renderAuthArea() {
-      const el = document.getElementById('auth-area');
-      if (currentUser) {
-        el.innerHTML = `
-          <div class="flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-sky-50 border border-sky-100">
-            <span class="text-xs font-bold text-slate-700 max-w-[120px] truncate">${currentUser.email}</span>
-            <button onclick="logout()" class="text-[11px] font-bold text-rose-500 hover:text-rose-700">Гарах</button>
-          </div>
-        `;
-      } else {
-        el.innerHTML = `
-          <button onclick="openAuthModal()" class="px-3 sm:px-4 py-2 rounded-2xl bg-gradient-to-r from-sky-500 to-teal-500 text-white text-xs sm:text-sm font-bold shadow-sm flex items-center gap-1.5">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-            </svg>
-            <span class="hidden sm:inline">Нэвтрэх</span>
-          </button>
-        `;
+    async function fetchMyProfileAndPayments() {
+      if (!sbClient || !state.user.id) return;
+      const { data: prof } = await sbClient.from('profiles').select('*').eq('id', state.user.id).maybeSingle();
+      if (prof) {
+        state.user.name = prof.full_name || (state.user.email || 'user').split('@')[0];
+        state.user.avatar = prof.avatar || '🇲🇳';
+        state.user.role = prof.role || 'user';
+        state.user.plan = prof.plan || 'free';
+        state.user.is_paid = Boolean(prof.is_paid);
       }
+      const { data: pays } = await sbClient
+        .from('payment_requests')
+        .select('*')
+        .eq('user_id', state.user.id)
+        .order('created_at', { ascending: false });
+      if (pays && pays.some(p => p.status === 'approved')) state.user.is_paid = true;
+    }
+
+    async function fetchAdminData() {
+      if (!sbClient) return;
+      const { data: profiles } = await sbClient.from('profiles').select('*').order('updated_at', { ascending: false });
+      const { data: payments } = await sbClient.from('payment_requests').select('*').order('created_at', { ascending: false });
+      if (profiles) { state.adminProfiles = profiles; state.usersCount = profiles.length; }
+      if (payments) state.paymentRequests = payments;
+    }
+
+    function hasPaidAccess() {
+      return state.user.role === 'admin' || state.user.is_paid || ['1m', '3m', 'vip'].includes(state.user.plan);
+    }
+
+    function switchTab(tab, categoryId = null) {
+      if ((tab === 'jobs' || categoryId) && !hasPaidAccess()) {
+        state.pendingTab = tab;
+        state.selectedCategory = categoryId;
+        document.getElementById('payRef').textContent = 'EJ-' + Math.floor(1000 + Math.random() * 9000);
+        openModal('paywallModal');
+        return;
+      }
+      state.activeTab = tab;
+      state.selectedCategory = categoryId;
+      persist();
+      render();
+    }
+
+    function returnHomeFromPaywall() {
+      closeModal('paywallModal');
+      state.activeTab = 'home';
+      state.selectedCategory = null;
+      render();
+    }
+
+    function pickPayPackage(plan, amount) {
+      state.payPlan = plan;
+      state.payAmount = amount;
+      document.getElementById('paySelectedText').textContent = `Сонгосон: ${plan.toUpperCase()} (${amount.toLocaleString()}₮)`;
     }
 
     async function submitPaymentRequest() {
-      const plan = PLANS[selectedPlanInModal];
-      const note = document.getElementById('payment-status-note');
-      if (!supabaseClient) {
-        note.textContent = 'Supabase холболт идэвхгүй байна.';
+      const ref = document.getElementById('payRef').textContent;
+      if (sbClient && state.user.id) {
+        const { error } = await sbClient.from('payment_requests').insert({
+          user_id: state.user.id, email: state.user.email, plan: state.payPlan,
+          amount: state.payAmount, reference_code: ref, status: 'pending'
+        });
+        if (error) return alert('Төлбөрийн хүсэлт илгээхэд алдаа: ' + error.message);
+        alert('Төлбөрийн хүсэлт илгээгдлээ. Админ баталгаажуулсны дараа эрх нээгдэнэ.');
+        returnHomeFromPaywall();
         return;
       }
-
-      const basePayload = {
-        user_id: currentUser ? currentUser.id : null,
-        email: currentUser ? currentUser.email : null,
-        plan: selectedPlanInModal,
-        ref_code: paymentRefCode,
-        status: 'pending',
-      };
-
-      const attempts = [
-        { ...basePayload, amount: plan.amount },
-        { ...basePayload, price: plan.amount },
-        { ...basePayload, amount_mnt: plan.amount },
-        basePayload,
-      ];
-
-      let lastError = null;
-      for (const payload of attempts) {
-        const { error } = await supabaseClient.from('payment_requests').insert([payload]);
-        if (!error) {
-          note.textContent = `Хүсэлт бүртгэгдлээ (${paymentRefCode}, pending).`;
-          showToast('Төлбөрийн хүсэлт илгээгдлээ');
-          return;
-        }
-        lastError = error;
-        const missingCol = /column '([^']+)'/.test(error.message || '');
-        if (!missingCol) break;
-      }
-
-      note.textContent = 'Алдаа: ' + (lastError?.message || 'Тодорхойгүй алдаа');
-      showToast('Хүсэлт илгээхэд алдаа гарлаа', 'error');
-    }
-
-    function initSelects() {
-      const cityFilter = document.getElementById('city-filter');
-      const pjCity = document.getElementById('pj-city');
-      const pjCat = document.getElementById('pj-category');
-      CITIES.forEach((c) => {
-        cityFilter.add(new Option(c, c));
-        pjCity.add(new Option(c, c));
+      state.paymentRequests.unshift({
+        id: Date.now(), user_id: null, email: state.user.email || 'guest@ejob.mn',
+        plan: state.payPlan, amount: state.payAmount, reference_code: ref, status: 'pending'
       });
-      CATEGORIES.forEach((c) => pjCat.add(new Option(c.name, c.name)));
+      persist();
+      alert('Төлбөрийн хүсэлт бүртгэгдлээ (Offline горим).');
+      returnHomeFromPaywall();
     }
 
-    document.addEventListener('DOMContentLoaded', async () => {
-      initSelects();
-      updateSavedBadge();
-      renderCategories();
-      switchTab('categories');
-      selectPlan('1m');
-      if (supabaseClient) {
-        const { data } = await supabaseClient.auth.getSession();
-        currentUser = data?.session?.user || null;
-        renderAuthArea();
-        supabaseClient.auth.onAuthStateChange((_event, session) => {
-          currentUser = session?.user || null;
-          renderAuthArea();
+    async function setPaymentStatus(reqId, status) {
+      const req = state.paymentRequests.find(p => String(p.id) === String(reqId));
+      if (!req) return;
+      if (sbClient && state.user.role === 'admin') {
+        const { error } = await sbClient.from('payment_requests').update({ status }).eq('id', req.id);
+        if (error) return alert('Шинэчлэхэд алдаа: ' + error.message);
+        if (status === 'approved' && req.user_id) {
+          await sbClient.from('profiles').update({ is_paid: true, plan: req.plan }).eq('id', req.user_id);
+        }
+        await fetchAdminData();
+        await fetchMyProfileAndPayments();
+      } else {
+        req.status = status;
+        if (status === 'approved') { state.user.is_paid = true; state.user.plan = req.plan; }
+      }
+      persist();
+      render();
+    }
+
+    function openModal(id) {
+      if (id === 'authModal') {
+        document.getElementById('authName').value = state.user.name || '';
+        document.getElementById('authEmail').value = state.user.email || '';
+        document.getElementById('authPlan').value = state.user.plan || 'free';
+        renderAvatarPicker();
+      }
+      if (id === 'sbModal') {
+        const cfg = getSbConfig();
+        document.getElementById('sbUrlInput').value = cfg.url;
+        document.getElementById('sbKeyInput').value = cfg.key;
+      }
+      document.getElementById(id).classList.add('open');
+    }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+    function renderAvatarPicker() {
+      document.getElementById('avatarPicker').innerHTML = AVATARS.map(av =>
+        `<button type="button" class="avatar-opt ${state.user.avatar === av ? 'selected' : ''}" onclick="state.user.avatar='${av}';renderAvatarPicker()">${av}</button>`
+      ).join('');
+    }
+
+    async function signUpSupabase() {
+      const email = document.getElementById('authEmail').value.trim();
+      const password = document.getElementById('authPassword').value;
+      const name = document.getElementById('authName').value.trim() || email.split('@')[0];
+      if (!sbClient) return alert('Supabase холболт идэвхгүй байна.');
+      const { data, error } = await sbClient.auth.signUp({ email, password });
+      if (error) return alert('Бүртгүүлэхэд алдаа: ' + error.message);
+      if (data.user) {
+        await sbClient.from('profiles').upsert({
+          id: data.user.id, email, full_name: name, avatar: state.user.avatar, role: 'user', plan: 'free', is_paid: false
         });
       }
-      if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('./service-worker.js').catch(() => {});
+      alert('Бүртгэл үүслээ. Имэйлээ шалгаад нэвтэрнэ үү.');
+    }
+
+    async function signInOrSaveProfile() {
+      const email = document.getElementById('authEmail').value.trim();
+      const password = document.getElementById('authPassword').value;
+      const name = document.getElementById('authName').value.trim() || 'Хэрэглэгч';
+      const plan = document.getElementById('authPlan').value;
+
+      if (sbClient && email && password) {
+        const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
+        if (error) return alert('Нэвтрэхэд алдаа: ' + error.message);
+        state.user.id = data.user.id;
+        state.user.email = email;
+        state.user.loggedIn = true;
+        await sbClient.from('profiles').upsert({
+          id: data.user.id, email, full_name: name, avatar: state.user.avatar, updated_at: new Date().toISOString()
+        });
+        await fetchMyProfileAndPayments();
+        if (state.user.role === 'admin') await fetchAdminData();
+      } else {
+        state.user = { ...state.user, name, email: email || 'guest@ejob.mn', plan, is_paid: ['1m','3m','vip'].includes(plan), loggedIn: true };
       }
-    });
+      persist();
+      closeModal('authModal');
+      render();
+    }
+
+    async function logoutUser() {
+      if (sbClient) { try { await sbClient.auth.signOut(); } catch {} }
+      state.user = { id: null, name: 'Зочин', email: '', avatar: '🇲🇳', role: 'user', plan: 'free', is_paid: false, loggedIn: false };
+      if (['jobs', 'admin'].includes(state.activeTab)) state.activeTab = 'home';
+      persist();
+      render();
+    }
+
+    function fileToDataUrl(file) {
+      return new Promise((res) => {
+        if (!file) return res('');
+        const r = new FileReader();
+        r.onload = () => res(r.result);
+        r.readAsDataURL(file);
+      });
+    }
+
+    async function handleAddListing(e) {
+      e.preventDefault();
+      const type = document.getElementById('postType').value;
+      const cat = document.getElementById('postCat').value;
+      const title = document.getElementById('postTitle').value.trim();
+      const payOrPrice = document.getElementById('postPay').value.trim();
+      const phone = document.getElementById('postPhone').value.trim();
+      const videoUrl = document.getElementById('postVideoUrl').value.trim();
+      const desc = document.getElementById('postDesc').value.trim();
+      const media = await fileToDataUrl(document.getElementById('postFile').files[0]);
+      const item = { id: Date.now(), title, cat, pay: payOrPrice, price: payOrPrice, phone: phone || '010-0000-0000', img: type !== 'video' ? media : '', url: type === 'video' ? (videoUrl || media) : '', desc, note: desc, reactions: { '👍': 1 }, comments: [] };
+      if (type === 'job') state.jobs.unshift(item);
+      if (type === 'video') state.videos.unshift(item);
+      if (type === 'market') state.market.unshift(item);
+      persist(); e.target.reset();
+      switchTab(type === 'job' ? 'jobs' : type === 'video' ? 'videos' : 'market');
+    }
+
+    function addReaction(col, id, em) {
+      const t = state[col].find(x => x.id === id);
+      if (!t) return;
+      t.reactions[em] = (t.reactions[em] || 0) + 1;
+      persist(); render();
+    }
+
+    function addComment(col, id, inputId) {
+      const el = document.getElementById(inputId);
+      const text = el.value.trim();
+      if (!text) return;
+      const t = state[col].find(x => x.id === id);
+      if (!t) return;
+      t.comments.push({ author: state.user.loggedIn ? `${state.user.avatar} ${state.user.name}` : 'Зочин', text });
+      persist(); render();
+    }
+
+    function addPartner(e) {
+      e.preventDefault();
+      state.partners.unshift({ id: Date.now(), org: document.getElementById('partnerOrg').value.trim(), contact: document.getElementById('partnerContact').value.trim(), note: document.getElementById('partnerNote').value.trim() });
+      persist(); e.target.reset(); render();
+    }
+
+    function renderNav() {
+      document.querySelectorAll('#navPills .pill').forEach(b => b.classList.toggle('active', b.dataset.tab === state.activeTab));
+      const el = document.getElementById('userActions');
+      if (state.user.loggedIn) {
+        const badge = state.user.role === 'admin' ? 'ADMIN' : (hasPaidAccess() ? 'PAID' : 'FREE');
+        el.innerHTML = `<button class="btn" onclick="openModal('authModal')">${escapeHtml(state.user.avatar)} ${escapeHtml(state.user.name)} · <strong>${badge}</strong></button><button class="btn btn-warn" onclick="logoutUser()">Гарах</button>`;
+      } else {
+        el.innerHTML = `<button class="btn btn-warn" onclick="openModal('paywallModal')">⚡ Эрх нээх</button><button class="btn btn-primary" onclick="openModal('authModal')">Нэвтрэх</button>`;
+      }
+    }
+
+    function renderCard(item, col) {
+      const catName = (CATEGORIES.find(c => c.id === item.cat) || { name: 'Бусад' }).name;
+      const media = item.url ? `<video class="listing-video" controls src="${escapeHtml(item.url)}"></video>` : (item.img ? `<img class="listing-img" src="${escapeHtml(item.img)}" alt="${escapeHtml(item.title)}" />` : '');
+      const phone = col === 'jobs' ? `<div class="meta"><strong>Утас:</strong> ${hasPaidAccess() ? escapeHtml(item.phone) : '🔒 Төлбөр төлсөн хэрэглэгчид харагдана'}</div>` : '';
+      const comments = (item.comments || []).map(c => `<div class="comment-item"><strong>${escapeHtml(c.author)}:</strong> ${escapeHtml(c.text)}</div>`).join('');
+      return `
+        <article class="listing-card">
+          ${media}
+          <div class="meta"><span class="badge">${escapeHtml(catName)}</span><span>${escapeHtml(item.pay || item.price || 'Видео зар')}</span></div>
+          <div style="font-weight:700;font-size:15px">${escapeHtml(item.title)}</div>
+          <div style="font-size:13px;color:var(--muted)">${escapeHtml(item.desc || item.note || '')}</div>
+          ${phone}
+          <div class="emoji-bar">${EMOJIS.map(em => `<button class="emoji-btn" onclick="addReaction('${col}',${item.id},'${em}')">${em} ${item.reactions[em] || 0}</button>`).join('')}</div>
+          <div class="comments">
+            ${comments || '<div style="font-size:11px;color:var(--muted)">Сэтгэгдэл алга.</div>'}
+            <div style="display:flex;gap:6px;margin-top:4px">
+              <input id="c_${col}_${item.id}" placeholder="Сэтгэгдэл..." style="flex:1;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:12px" />
+              <button class="btn" style="padding:6px 10px;font-size:12px" onclick="addComment('${col}',${item.id},'c_${col}_${item.id}')">Илгээх</button>
+            </div>
+          </div>
+        </article>`;
+    }
+
+    function renderCategories() {
+      return `<div class="cat-grid">${CATEGORIES.map(c => {
+        const cnt = state.jobs.filter(j => j.cat === c.id).length;
+        return `<button class="cat-card" style="background:${c.bg}" onclick="switchTab('jobs','${c.id}')"><div class="cat-top"><span style="font-size:22px">${c.icon}</span><span class="cat-count">${cnt} зар</span></div><div class="cat-name">${c.name}</div></button>`;
+      }).join('')}</div>`;
+    }
+
+    function render() {
+      renderNav();
+      const root = document.getElementById('appRoot');
+      if (state.activeTab === 'home') {
+        root.innerHTML = `
+          <section class="hero">
+            <div>
+              <span class="badge">Supabase холболттой</span>
+              <h1 style="margin:10px 0 8px;font-size:26px">Солонгос дахь ажлын байр, видео зар ба худалдаа</h1>
+              <p style="margin:0 0 14px;color:var(--muted)">18 гэгээлэг ангилал, бодит эрхийн шалгалт, сэтгэгдэл/эможи, админ баталгаажуулалт.</p>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button class="btn btn-primary" onclick="switchTab('jobs')">Ажлын зар үзэх</button>
+                <button class="btn" onclick="switchTab('post')">+ Зар оруулах</button>
+                <button class="btn" onclick="openModal('installModal')">📱 Апп татах</button>
+              </div>
+            </div>
+            <div class="stats-grid">
+              <div class="stat-card"><div class="stat-num">${state.jobs.length}</div><div class="stat-label">Идэвхтэй ажлын зар</div></div>
+              <div class="stat-card"><div class="stat-num">${state.videos.length}</div><div class="stat-label">Видео зар</div></div>
+              <div class="stat-card"><div class="stat-num">${state.market.length}</div><div class="stat-label">Хуучин эд</div></div>
+              <div class="stat-card"><div class="stat-num">${state.usersCount}</div><div class="stat-label">Нийт хэрэглэгч</div></div>
+            </div>
+          </section>
+          <h2>Ажлын ангилал (18 төрөл)</h2>${renderCategories()}
+          <h2>🎬 Видео зар</h2><div class="section-card"><div class="grid-2">${state.videos.map(v => renderCard(v,'videos')).join('')}</div></div>`;
+        return;
+      }
+      if (state.activeTab === 'jobs') {
+        const list = state.selectedCategory ? state.jobs.filter(j => j.cat === state.selectedCategory) : state.jobs;
+        root.innerHTML = `<div class="section-card"><h2 style="margin-top:0">Ажлын зар (${list.length})</h2><div class="grid-2">${list.map(j => renderCard(j,'jobs')).join('')}</div></div>`;
+        return;
+      }
+      if (state.activeTab === 'videos') { root.innerHTML = `<div class="section-card"><h2 style="margin-top:0">Видео зар</h2><div class="grid-2">${state.videos.map(v => renderCard(v,'videos')).join('')}</div></div>`; return; }
+      if (state.activeTab === 'market') { root.innerHTML = `<div class="section-card"><h2 style="margin-top:0">Хуучин эд</h2><div class="grid-2">${state.market.map(m => renderCard(m,'market')).join('')}</div></div>`; return; }
+      if (state.activeTab === 'post') {
+        root.innerHTML = `<div class="section-card"><h2 style="margin-top:0">Шинэ зар нэмэх</h2><form onsubmit="handleAddListing(event)"><div class="form-grid"><div class="field"><label>Төрөл</label><select id="postType"><option value="job">Ажлын зар</option><option value="video">Видео зар</option><option value="market">Хуучин эд</option></select></div><div class="field"><label>Ангилал</label><select id="postCat">${CATEGORIES.map(c => `<option value="${c.id}">${c.name}</option>`).join('')}</select></div><div class="field"><label>Гарчиг</label><input id="postTitle" required /></div><div class="field"><label>Цалин / Үнэ</label><input id="postPay" /></div><div class="field"><label>Утас</label><input id="postPhone" /></div><div class="field"><label>Видео URL</label><input id="postVideoUrl" /></div><div class="field"><label>Зураг/Видео файл</label><input id="postFile" type="file" accept="image/*,video/*" /></div></div><div class="field" style="margin-top:10px"><label>Тайлбар</label><textarea id="postDesc" rows="3"></textarea></div><button class="btn btn-primary" style="margin-top:12px" type="submit">Нийтлэх</button></form></div>`;
+        return;
+      }
+      if (state.activeTab === 'partners') {
+        root.innerHTML = `<div class="section-card"><h2 style="margin-top:0">Байгууллагын түншлэл</h2><form onsubmit="addPartner(event)" class="form-grid" style="margin-bottom:14px"><div class="field"><label>Байгууллага</label><input id="partnerOrg" required /></div><div class="field"><label>Холбоо барих</label><input id="partnerContact" required /></div><div class="field"><label>Санал</label><input id="partnerNote" required /></div><div class="field" style="justify-content:flex-end"><button class="btn btn-primary" type="submit">Илгээх</button></div></form><div class="grid-2">${state.partners.map(p => `<div class="listing-card"><strong>${escapeHtml(p.org)}</strong><div class="meta">${escapeHtml(p.contact)}</div><div>${escapeHtml(p.note)}</div></div>`).join('')}</div></div>`;
+        return;
+      }
+      if (state.activeTab === 'admin') {
+        const rows = state.paymentRequests.map(r => `
+          <tr>
+            <td>${escapeHtml(r.email || '-')}</td><td>${escapeHtml((r.plan || '').toUpperCase())}</td><td>${Number(r.amount || 0).toLocaleString()}₮</td>
+            <td><code>${escapeHtml(r.reference_code)}</code></td><td><strong>${escapeHtml(r.status)}</strong></td>
+            <td>
+              <button class="btn btn-ok" style="padding:4px 8px" onclick="setPaymentStatus('${escapeHtml(r.id)}','approved')">Батлах</button>
+              <button class="btn btn-danger" style="padding:4px 8px" onclick="setPaymentStatus('${escapeHtml(r.id)}','rejected')">Татгалзах</button>
+            </td>
+          </tr>`).join('');
+        root.innerHTML = `
+          <div class="section-card">
+            <h2 style="margin-top:0">Админ хяналтын самбар</h2>
+            <div class="stats-grid" style="margin-bottom:16px">
+              <div class="stat-card"><div class="stat-num">${state.usersCount}</div><div class="stat-label">Нийт хэрэглэгч</div></div>
+              <div class="stat-card"><div class="stat-num">${state.jobs.length}</div><div class="stat-label">Ажлын зар</div></div>
+              <div class="stat-card"><div class="stat-num">${state.paymentRequests.length}</div><div class="stat-label">Төлбөрийн хүсэлт</div></div>
+            </div>
+            <h3>Төлбөрийн хүсэлтүүд (payment_requests)</h3>
+            <div style="overflow-x:auto"><table><thead><tr><th>Имэйл</th><th>Багц</th><th>Дүн</th><th>Утга</th><th>Төлөв</th><th>Үйлдэл</th></tr></thead><tbody>${rows || '<tr><td colspan="6">Хүсэлт алга.</td></tr>'}</tbody></table></div>
+          </div>`;
+      }
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); state.deferredPrompt = e; });
+    async function triggerInstallPrompt() {
+      if (!state.deferredPrompt) return alert('Хөтчийн цэснээс "Нүүр дэлгэцэнд нэмэх" сонгоно уу.');
+      state.deferredPrompt.prompt(); await state.deferredPrompt.userChoice; state.deferredPrompt = null;
+    }
+
+    initSupabase();
+    render();
   </script>
 </body>
 </html>
